@@ -15,24 +15,24 @@
     type Status,
     type TagCount,
     type Tree,
-  } from "$lib/api";
-  import Unlock from "$lib/Unlock.svelte";
-  import { toggleFenceWrap } from "$lib/markdown";
-  import { htmlDocument, printNote, renderedCopy } from "$lib/exportNote";
-  import Sidebar from "$lib/Sidebar.svelte";
-  import Search from "$lib/Search.svelte";
-  import Tags from "$lib/Tags.svelte";
-  import Outline from "$lib/Outline.svelte";
-  import FindInNote from "$lib/FindInNote.svelte";
-  import type { Match } from "$lib/find";
-  import Dropdown, { type MenuItem } from "$lib/Dropdown.svelte";
-  import StartView from "$lib/StartView.svelte";
-  import * as prefs from "$lib/prefs";
-  import Editor, { type EditorSnapshot } from "$lib/Editor.svelte";
-  import TabBar from "$lib/TabBar.svelte";
-  import Preview from "$lib/Preview.svelte";
-  import Modal, { ask, askImportTarget, askSecret, confirmDanger, showInfo } from "$lib/Modal.svelte";
-  import { restoreZoom, stepZoom, zoomKey } from "$lib/zoom";
+  } from "#lib/api.ts";
+  import Unlock from "#lib/Unlock.svelte";
+  import { toggleFenceWrap } from "#lib/markdown.ts";
+  import { htmlDocument, printNote, renderedCopy } from "#lib/exportNote.ts";
+  import Sidebar from "#lib/Sidebar.svelte";
+  import Search from "#lib/Search.svelte";
+  import Tags from "#lib/Tags.svelte";
+  import Outline from "#lib/Outline.svelte";
+  import FindInNote from "#lib/FindInNote.svelte";
+  import type { Match } from "#lib/find.ts";
+  import Dropdown, { type MenuItem } from "#lib/Dropdown.svelte";
+  import StartView from "#lib/StartView.svelte";
+  import * as prefs from "#lib/prefs.ts";
+  import Editor, { type EditorSnapshot } from "#lib/Editor.svelte";
+  import TabBar from "#lib/TabBar.svelte";
+  import Preview from "#lib/Preview.svelte";
+  import Modal, { ask, askImportTarget, askSecret, confirmDanger, showInfo } from "#lib/Modal.svelte";
+  import { restoreZoom, stepZoom, zoomKey } from "#lib/zoom.ts";
 
   type Mode = "edit" | "split" | "preview";
   const MODES: Mode[] = ["edit", "split", "preview"];
@@ -1042,8 +1042,10 @@
           class:on={searching}
           aria-pressed={searching}
           title="Search notes (Ctrl+Shift+F)"
-          onclick={() => toggleSearch()}>⌕</button
+          onclick={() => toggleSearch()}
         >
+          ⌕
+        </button>
         <button class="icon" title="New note (Ctrl+N)" onclick={newNote}>＋</button>
         <button class="icon" title="New folder" onclick={newFolder}>▤</button>
       </header>
@@ -1091,9 +1093,9 @@
           </button>
           <span class="spacer"></span>
           <span class="save {saveState}">{saveLabel[saveState]}</span>
-          <button class="tool" title="Attach files (or paste / drop them)" onclick={attachPicked}
-            >📎 Attach</button
-          >
+          <button class="tool" title="Attach files (or paste / drop them)" onclick={attachPicked}>
+            📎 Attach
+          </button>
           <Dropdown label="⇪ Export ▾" title="Export or print this note" items={exportMenu} />
           {#if mode === "split"}
             <button
@@ -1101,23 +1103,29 @@
               class:on={syncScroll}
               aria-pressed={syncScroll}
               title="Synchronize scrolling between editor and preview (Ctrl+Shift+S)"
-              onclick={toggleSync}>⇅ Sync</button
+              onclick={toggleSync}
             >
+              ⇅ Sync
+            </button>
           {/if}
           <button
             class="sync"
             class:on={finding}
             aria-pressed={finding}
             title="Find in this note (Ctrl+F)"
-            onclick={() => (finding ? closeFind() : openFind())}>⌕ Find</button
+            onclick={() => (finding ? closeFind() : openFind())}
           >
+            ⌕ Find
+          </button>
           <button
             class="sync"
             class:on={showOutline}
             aria-pressed={showOutline}
             title="Show the note's headings (Ctrl+Shift+O)"
-            onclick={toggleOutline}>☰ Outline</button
+            onclick={toggleOutline}
           >
+            ☰ Outline
+          </button>
           <div class="seg" role="group" aria-label="View mode (Ctrl+E)">
             {#each MODES as m}
               <button class:on={mode === m} onclick={() => setMode(m)}>{m}</button>
@@ -1128,9 +1136,9 @@
           <div class="panes {mode}">
             <div class="jump" role="group" aria-label="Jump">
               <button title="Go to top" aria-label="Go to top" onclick={() => jumpTo("top")}>↑</button>
-              <button title="Go to bottom" aria-label="Go to bottom" onclick={() => jumpTo("bottom")}
-                >↓</button
-              >
+              <button title="Go to bottom" aria-label="Go to bottom" onclick={() => jumpTo("bottom")}>
+                ↓
+              </button>
             </div>
             {#key current.id}
               {#if mode !== "preview"}

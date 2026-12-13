@@ -98,14 +98,18 @@
       title="Previous (Shift+Enter)"
       aria-label="Previous match"
       disabled={!matches.length}
-      onclick={() => go(index < 0 ? -1 : index - 1)}>↑</button
+      onclick={() => go(index < 0 ? -1 : index - 1)}
     >
+      ↑
+    </button>
     <button
       title="Next (Enter)"
       aria-label="Next match"
       disabled={!matches.length}
-      onclick={() => go(index + 1)}>↓</button
+      onclick={() => go(index + 1)}
     >
+      ↓
+    </button>
   </div>
   <div class="list" role="listbox" aria-label="Matches" bind:this={list}>
     {#each matches as m, i (i)}

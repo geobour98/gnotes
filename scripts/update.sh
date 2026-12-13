@@ -66,7 +66,9 @@ case "$mode" in
     cargo update
     step "Updating npm packages (package-lock.json)"
     npm update --no-fund
-    if ! verify; then
+    # A separate process: inside `if`, bash ignores `set -e`, so calling
+    # verify directly would carry on (and report success) after a failure.
+    if ! "$0" --verify; then
       echo
       echo "Something failed after updating. To go back to the previous versions:" >&2
       echo "  git checkout Cargo.lock package-lock.json && npm ci" >&2

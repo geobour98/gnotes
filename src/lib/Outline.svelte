@@ -124,8 +124,10 @@
             class="chev"
             class:open={!isCollapsed}
             aria-label={isCollapsed ? "Expand" : "Collapse"}
-            onclick={(e) => (e.stopPropagation(), (collapsed[key(r.h)] = !isCollapsed))}>›</button
+            onclick={(e) => (e.stopPropagation(), (collapsed[key(r.h)] = !isCollapsed))}
           >
+            ›
+          </button>
         {:else}
           <span class="chev"></span>
         {/if}

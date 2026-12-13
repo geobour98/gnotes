@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "description": "Encrypted Markdown notes: Obsidian-style editing in a single encrypted vault file.",
   "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
@@ -18,7 +21,7 @@
   "license": "MIT",
   "repository": "github:geobour98/gnotes",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.17"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",
@@ -42,12 +45,12 @@
     "mermaid": "^12.2.0"
   },
   "devDependencies": {
-    "@sveltejs/adapter-static": "^3.0.10",
-    "@sveltejs/kit": "^2.65.1",
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.5.2",
     "@sveltejs/vite-plugin-svelte": "^7.1.2",
     "@tauri-apps/cli": "^2",
     "prettier": "^3.9.10",
-    "prettier-plugin-svelte": "^3.5.2",
+    "prettier-plugin-svelte": "^4.2.0",
     "svelte": "^5.56.3",
     "svelte-check": "^4.6.0",
     "typescript": "~6.0.3",

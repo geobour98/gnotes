@@ -12,7 +12,7 @@ base64 = "0.23"
 getrandom = "0.4.3"
 hex = "0.4.3"
 regex = "1.13.1"
-rusqlite = { version = "0.41.1", features = ["bundled-sqlcipher-vendored-openssl", "backup"] }
+rusqlite = { version = "0.44.0", features = ["bundled-sqlcipher-vendored-openssl", "backup"] }
 serde = { version = "1.0.229", features = ["derive"] }
 thiserror = "2.0.21"
 uuid = { version = "1.29.0", features = ["v4"] }

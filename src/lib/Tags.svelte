@@ -93,8 +93,10 @@
           class="chev"
           class:open={isOpen}
           aria-label={isOpen ? "Collapse" : "Expand"}
-          onclick={(e) => (e.stopPropagation(), (expanded[n.tag] = !isOpen))}>›</button
+          onclick={(e) => (e.stopPropagation(), (expanded[n.tag] = !isOpen))}
         >
+          ›
+        </button>
       {:else}
         <span class="chev"></span>
       {/if}

@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import { sveltekit } from "@sveltejs/kit/vite";
+import adapter from "@sveltejs/adapter-static";
 // @ts-expect-error type error without @types/node package
 import process from "node:process";
 const host = process.env.TAURI_DEV_HOST;
@@ -26,7 +27,22 @@ const noDevCache = {
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
-  plugins: [noDevCache, sveltekit()],
+  plugins: [
+    noDevCache,
+    // Tauri has no Node.js server for SSR, so the app is built as a
+    // single-page app: adapter-static with index.html as the fallback.
+    // https://svelte.dev/docs/kit/single-page-apps
+    // https://v2.tauri.app/start/frontend/sveltekit/
+    sveltekit({
+      adapter: adapter({ fallback: "index.html" }),
+      // No timed checks for a newer app version (SvelteKit 3 polls hourly by
+      // default): gnotes only changes when you rebuild it. SvelteKit also
+      // checks when the window regains focus, which can't be switched off;
+      // that fetch of the app's own _app/version.json is blocked by the CSP
+      // (connect-src has no 'self') and its result is never used.
+      version: { pollInterval: 0 },
+    }),
+  ],
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

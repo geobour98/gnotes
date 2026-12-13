@@ -489,8 +489,10 @@
         onclick={() => {
           menu = null;
           item.run();
-        }}>{item.label}</button
+        }}
       >
+        {item.label}
+      </button>
     {/each}
   </div>
 {/if}

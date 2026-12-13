@@ -56,7 +56,7 @@ Packages that belong together must be upgraded together:
 | Upgrade               | Together with                                                                                                                  |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Tauri (`tauri` crate) | `@tauri-apps/cli`, `@tauri-apps/api`, `tauri-build`, the `tauri-plugin-*` crates and their `@tauri-apps/plugin-*` npm packages |
-| Svelte                | `@sveltejs/kit`, `@sveltejs/vite-plugin-svelte`, `svelte-check`, `prettier-plugin-svelte`                                      |
+| Svelte                | `@sveltejs/kit`, `@sveltejs/adapter-static`, `@sveltejs/vite-plugin-svelte`, `svelte-check`, `prettier-plugin-svelte`          |
 | Vite                  | `@sveltejs/vite-plugin-svelte`                                                                                                 |
 | CodeMirror            | all `@codemirror/*` packages and `codemirror`                                                                                  |
 
@@ -66,6 +66,8 @@ For Tauri, `npx tauri migrate` handles most of a major upgrade's config changes.
 
 - **`rusqlite` / SQLCipher:** after upgrading, run the tests (they create, reopen and re-key real
   vaults) and open a copy of a real vault before using it. Never test on your only copy.
+- **TypeScript:** SvelteKit declares which TypeScript major it supports (`npm view @sveltejs/kit
+peerDependencies`). Stay on that one, even when a newer TypeScript is out.
 - **Argon2 parameters** (`crates/gnotes-core/src/crypto.rs`): changing them would make existing
   vaults impossible to open. They need a migration, not an edit.
 - **DOMPurify, markdown-it, KaTeX, Mermaid** render untrusted note content: keep them current, and

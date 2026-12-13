@@ -39,7 +39,7 @@ check_deps() {
   if command -v pkg-config >/dev/null && ! pkg-config --exists webkit2gtk-4.1; then
     missing+=("WebKitGTK 4.1")
   fi
-  ((${#missing[@]} == 0)) && return 0
+  ((${#missing[@]} == 0)) && check_node && return 0
   echo "Missing build dependencies: ${missing[*]}" >&2
   echo "Install them with:" >&2
   if command -v pacman >/dev/null; then
@@ -57,9 +57,29 @@ check_deps() {
   exit 1
 }
 
+# The UI build (SvelteKit 3) needs Node.js 22.17 or newer.
+check_node() {
+  local v
+  v="$(node --version 2>/dev/null || echo v0)"
+  v="${v#v}"
+  local major="${v%%.*}" rest="${v#*.}"
+  local minor="${rest%%.*}"
+  if ((major > 22 || (major == 22 && minor >= 17))); then return 0; fi
+  echo "Node.js 22.17 or newer is needed (found ${v:-none})." >&2
+  echo "Get a current version from https://nodejs.org or your distribution's backports." >&2
+  exit 1
+}
+
 if [[ "${1:-}" != "--no-build" ]]; then
   check_deps
-  [[ -d node_modules ]] || npm install --no-audit --no-fund
+  # Install the npm packages on the first build, and again whenever
+  # package-lock.json changed (e.g. after git pull), so the build never
+  # uses outdated packages.
+  if [[ ! -f node_modules/.package-lock.json || package-lock.json -nt node_modules/.package-lock.json ]]; then
+    npm ci --no-audit --no-fund
+    # SvelteKit's generated files may refer to the old packages' internals.
+    rm -rf .svelte-kit
+  fi
   npm run tauri build -- --no-bundle
 fi
 

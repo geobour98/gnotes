@@ -13,8 +13,11 @@ password.
 
 - Folders and notes, with a live preview (edit / split / preview) and synchronized scrolling
 - Tabs (reopened after unlocking), an outline of the note's headings, zoom
+- Find in the open note (Ctrl+F): every match listed and highlighted, click one to jump to it
 - Full-text search and `#tags` (including nested `#ai/llm` and front-matter `tags:`)
-- Images and files stored inside the vault: paste, drag & drop, or attach
+- Images and files stored inside the vault: paste, drag & drop, or attach. Click an image in the
+  preview to view it full size
+- Code blocks with Copy and Wrap buttons; links show where they really go before you click
 - Import an Obsidian vault, a Joplin export or any folder of `.md` files, including shared image
   folders
 - Export the vault as plain Markdown, or one note as HTML, Markdown or PDF to share it
@@ -24,7 +27,7 @@ password.
 
 ## Install (Linux)
 
-**1. System libraries**, plus [Node.js](https://nodejs.org) 22+ and [Rust](https://rustup.rs):
+**1. System libraries**, plus [Node.js](https://nodejs.org) 22.17+ and [Rust](https://rustup.rs):
 
 ```sh
 # Arch
@@ -59,7 +62,8 @@ something is missing.
 | `scripts/install.sh --no-build`  | reinstall the last build                     |
 | `scripts/install.sh --uninstall` | remove the app (your vaults are not touched) |
 
-**Updating gnotes:** `git pull && scripts/install.sh`.
+**Updating gnotes:** `git pull && scripts/install.sh` (it reinstalls the npm packages when they
+changed).
 
 ## Using gnotes
 
@@ -70,6 +74,13 @@ something is missing.
 **Backups:** _Vault ▴ → Backup now_ writes an encrypted, integrity-checked copy to
 `gnotes-backups/` next to the vault. To move to another machine, copy the `.gnotes` file and open
 it there.
+
+**Locking and password** (_Vault ▴_ menu):
+
+- _Lock after inactivity_: on/off switch (on by default).
+- _Auto-lock time (N min)…_: how long without activity before it locks (default 10 minutes).
+- _Lock on screen lock / sleep_: on/off switch (on by default).
+- _Change password…_: re-encrypts the vault with a new password. Then unlock again with the new one.
 
 **Import** (_Vault ▴_ menu):
 
@@ -84,6 +95,10 @@ it there.
 single note, use _⇪ Export ▾_ in the note's header: an HTML file with images embedded (opens in any
 browser), Markdown with its attachments, or Print / Save as PDF. **Exports are not encrypted**, as
 they are meant for sharing.
+
+**Images and links in the preview:** click an image to see it full size, and click anywhere or press
+a key to close it. Right-click an image to save a decrypted copy. Hover a link to see its real
+destination (with a warning if its text names a different site); clicking opens it in your browser.
 
 **Tags:** write `#tag` anywhere in a note (or `tags: [a, b]` in front matter). `#ai/llm` is nested
 under `#ai`. Headings (`# Title`), numbers (`#123`) and code don't count. Click a tag in the sidebar
@@ -144,7 +159,7 @@ Ctrl+click or middle-click a note in the sidebar to open it in a new tab.
 ```
 crates/gnotes-core/   the vault: crypto, storage, search, tags, import/export (pure Rust, no UI)
 src-tauri/            the desktop app (Tauri): exposes the vault to the UI as commands
-src/                  the UI (Svelte 5 + TypeScript): CodeMirror editor, Markdown preview
+src/                  the UI (Svelte 5 + SvelteKit + TypeScript): CodeMirror editor, Markdown preview
 scripts/              install.sh, update.sh
 ```
 
@@ -167,7 +182,7 @@ scripts/update.sh --check   # what's outdated or vulnerable (changes nothing)
 scripts/update.sh           # update everything within safe version ranges, then test it all
 ```
 
-Major upgrades (e.g. Svelte 6, Tauri 3) are covered in [docs/UPDATING.md](docs/UPDATING.md).
+Major upgrades (e.g. Svelte 6, Tauri 3, TypeScript 7) are covered in [docs/UPDATING.md](docs/UPDATING.md).
 
 Windows is not tested yet. Builds for it should be made on Windows, not cross-compiled.
 
