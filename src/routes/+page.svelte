@@ -772,19 +772,34 @@
     });
   }
 
+  async function toggleAutoLock() {
+    const enabled = !status?.auto_lock_enabled;
+    await attempt(async () => {
+      await api.setAutoLockEnabled(enabled);
+      await refreshStatus();
+      notify(
+        enabled
+          ? `Will lock after ${status?.auto_lock_minutes ?? 10} min of inactivity`
+          : "Auto-lock disabled",
+      );
+    });
+  }
+
   async function settingsAutoLock() {
     const input = await ask(
-      "Auto-lock after N minutes of inactivity (0 = never)",
+      "Auto-lock after N minutes of inactivity",
       String(status?.auto_lock_minutes ?? 10),
       "Save",
     );
     if (input === null) return;
     const minutes = Number.parseInt(input, 10);
-    if (!Number.isFinite(minutes) || minutes < 0) return notify("Enter a whole number of minutes");
+    if (!Number.isFinite(minutes) || minutes < 1)
+      return notify("Enter a whole number of minutes (1 or more)");
     await attempt(async () => {
       await api.setAutoLock(minutes);
+      if (!status?.auto_lock_enabled) await api.setAutoLockEnabled(true);
       await refreshStatus();
-      notify(minutes ? `Auto-lock set to ${minutes} min` : "Auto-lock disabled");
+      notify(`Auto-lock set to ${status?.auto_lock_minutes ?? minutes} min`);
     });
   }
 
@@ -944,7 +959,12 @@
     { label: "Export as Markdown…", run: exportMarkdown },
     "-",
     { label: "Backup now", run: backup },
-    { label: "Auto-lock…", run: settingsAutoLock },
+    {
+      label: "Lock after inactivity",
+      run: toggleAutoLock,
+      checked: status?.auto_lock_enabled ?? true,
+    },
+    { label: `Auto-lock time (${status?.auto_lock_minutes ?? 10} min)…`, run: settingsAutoLock },
     {
       label: "Lock on screen lock / sleep",
       run: toggleLockOnScreenLock,

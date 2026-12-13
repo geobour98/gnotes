@@ -69,6 +69,7 @@ export interface Status {
   unlocked: boolean;
   vault_path: string;
   vault_exists: boolean;
+  auto_lock_enabled: boolean;
   auto_lock_minutes: number;
   lock_on_screen_lock: boolean;
 }
@@ -82,6 +83,7 @@ export const api = {
   quit: () => invoke<void>("app_quit"),
   activity: () => invoke<void>("activity"),
   setAutoLock: (minutes: number) => invoke<void>("set_auto_lock", { minutes }),
+  setAutoLockEnabled: (enabled: boolean) => invoke<void>("set_auto_lock_enabled", { enabled }),
   setLockOnScreenLock: (enabled: boolean) => invoke<void>("set_lock_on_screen_lock", { enabled }),
   changePassword: (current: string, next: string) => invoke<void>("change_password", { current, new: next }),
   backup: () => invoke<string>("backup_now"),

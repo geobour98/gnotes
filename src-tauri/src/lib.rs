@@ -23,6 +23,8 @@ type CmdResult<T> = Result<T, String>;
 #[serde(default)]
 struct Config {
     last_vault: Option<String>,
+    /// Lock after `auto_lock_minutes` without activity.
+    auto_lock_enabled: bool,
     auto_lock_minutes: u64,
     /// Lock when the screen locks or the system sleeps.
     lock_on_screen_lock: bool,
@@ -30,7 +32,7 @@ struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Config { last_vault: None, auto_lock_minutes: 10, lock_on_screen_lock: true }
+        Config { last_vault: None, auto_lock_enabled: true, auto_lock_minutes: 10, lock_on_screen_lock: true }
     }
 }
 
@@ -71,11 +73,17 @@ fn config_path(app: &AppHandle) -> CmdResult<PathBuf> {
 }
 
 fn load_config(app: &AppHandle) -> Config {
-    config_path(app)
+    let mut cfg: Config = config_path(app)
         .ok()
         .and_then(|p| fs::read_to_string(p).ok())
         .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    // Older configs disabled auto-lock with 0 minutes; that is now the switch.
+    if cfg.auto_lock_minutes == 0 {
+        cfg.auto_lock_enabled = false;
+        cfg.auto_lock_minutes = Config::default().auto_lock_minutes;
+    }
+    cfg
 }
 
 fn save_config(app: &AppHandle, cfg: &Config) -> CmdResult<()> {
@@ -111,6 +119,7 @@ struct Status {
     /// Vault to suggest on the unlock screen.
     vault_path: String,
     vault_exists: bool,
+    auto_lock_enabled: bool,
     auto_lock_minutes: u64,
     lock_on_screen_lock: bool,
 }
@@ -129,6 +138,7 @@ fn vault_status(app: AppHandle, state: State<'_, AppState>) -> CmdResult<Status>
         unlocked: unlocked_path.is_some(),
         vault_exists: PathBuf::from(&vault_path).exists(),
         vault_path,
+        auto_lock_enabled: cfg.auto_lock_enabled,
         auto_lock_minutes: cfg.auto_lock_minutes,
         lock_on_screen_lock: cfg.lock_on_screen_lock,
     })
@@ -246,7 +256,19 @@ fn activity(state: State<'_, AppState>) {
 fn set_auto_lock(app: AppHandle, state: State<'_, AppState>, minutes: u64) -> CmdResult<()> {
     let cfg = {
         let mut cfg = state.config.lock().unwrap();
-        cfg.auto_lock_minutes = minutes.min(24 * 60);
+        cfg.auto_lock_minutes = minutes.clamp(1, 24 * 60);
+        cfg.clone()
+    };
+    save_config(&app, &cfg)
+}
+
+#[tauri::command]
+fn set_auto_lock_enabled(app: AppHandle, state: State<'_, AppState>, enabled: bool) -> CmdResult<()> {
+    // Restart the idle timer so turning it on doesn't lock right away.
+    state.touch();
+    let cfg = {
+        let mut cfg = state.config.lock().unwrap();
+        cfg.auto_lock_enabled = enabled;
         cfg.clone()
     };
     save_config(&app, &cfg)
@@ -567,8 +589,11 @@ fn spawn_auto_lock(app: AppHandle) {
         loop {
             std::thread::sleep(Duration::from_secs(5));
             let state = app.state::<AppState>();
-            let minutes = state.config.lock().unwrap().auto_lock_minutes;
-            if minutes == 0 {
+            let (enabled, minutes) = {
+                let cfg = state.config.lock().unwrap();
+                (cfg.auto_lock_enabled, cfg.auto_lock_minutes)
+            };
+            if !enabled || minutes == 0 {
                 continue;
             }
             let idle = state.last_activity.lock().unwrap().elapsed();
@@ -630,6 +655,7 @@ pub fn run() {
             app_quit,
             activity,
             set_auto_lock,
+            set_auto_lock_enabled,
             set_lock_on_screen_lock,
             change_password,
             backup_now,

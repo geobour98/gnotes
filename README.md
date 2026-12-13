@@ -18,7 +18,8 @@ password.
 - Import an Obsidian vault, a Joplin export or any folder of `.md` files, including shared image
   folders
 - Export the vault as plain Markdown, or one note as HTML, Markdown or PDF to share it
-- Auto-lock after inactivity, when the screen locks, and before the computer sleeps
+- Auto-lock after inactivity, when the screen locks, and before the computer sleeps (each can be
+  switched off in the Vault menu)
 - One-click encrypted backups
 
 ## Install (Linux)
