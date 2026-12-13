@@ -254,9 +254,26 @@
     if (linkFrom(e.target)) e.preventDefault();
   }
 
+  // ------------------------------------------------------------ image zoom
+  // Clicking an image (not one inside a link) shows it large over a dimmed
+  // backdrop; any click, Escape or switching away closes it.
+
+  let zoomed = $state<{ src: string; alt: string } | null>(null);
+
+  function zoomTarget(target: EventTarget | null): HTMLImageElement | null {
+    const img = target instanceof Element ? target.closest("img") : null;
+    return img && !linkFrom(img) ? img : null;
+  }
+
   // Never let the webview navigate away; open external links in the browser.
   function onclick(e: MouseEvent) {
     if (onCodeTool(e)) return;
+    const img = zoomTarget(e.target);
+    if (img) {
+      hover = null;
+      zoomed = { src: img.currentSrc || img.src, alt: img.alt };
+      return;
+    }
     const tagEl = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-tag]") : null;
     if (tagEl?.dataset.tag && !tagEl.closest("a[href]")) {
       ontag?.(tagEl.dataset.tag);
@@ -298,8 +315,31 @@
 <svelte:window
   onblur={() => ((hover = null), (menu = null))}
   onmousedown={closeMenu}
-  onkeydown={(e) => e.key === "Escape" && (menu = null)}
+  onkeydown={(e) => {
+    if (e.key === "Escape") menu = null;
+    // Any key closes the zoom; plain keys are swallowed so they don't reach
+    // the editor hidden behind it, shortcuts (Ctrl+…) still work.
+    if (zoomed) {
+      zoomed = null;
+      if (!e.ctrlKey && !e.metaKey) e.preventDefault();
+    }
+  }}
 />
+
+{#if zoomed}
+  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <div
+    class="lightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-label={zoomed.alt || "Image"}
+    tabindex="-1"
+    onclick={() => (zoomed = null)}
+    oncontextmenu={(e) => e.preventDefault()}
+  >
+    <img src={zoomed.src} alt={zoomed.alt} />
+  </div>
+{/if}
 
 {#if menu}
   {@const m = menu}
@@ -363,6 +403,42 @@
 {/if}
 
 <style>
+  article :global(img) {
+    cursor: zoom-in;
+  }
+  article :global(a img) {
+    cursor: pointer;
+  }
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3vh 3vw;
+    background: rgb(0 0 0 / 0.82);
+    cursor: zoom-out;
+    animation: lb-fade 0.15s ease-out;
+  }
+  .lightbox img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 6px;
+    box-shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+    animation: lb-zoom 0.18s ease-out;
+  }
+  @keyframes lb-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes lb-zoom {
+    from {
+      transform: scale(0.92);
+    }
+  }
   .ctx-menu {
     position: fixed;
     z-index: 60;
