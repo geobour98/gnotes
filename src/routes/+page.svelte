@@ -149,8 +149,8 @@
     driver = "jump";
     clearTimeout(driverTimer);
     driverTimer = setTimeout(() => (driver = null), 250);
-    editorRef?.scrollToLine(line);
-    previewRef?.scrollToLine(line);
+    editorRef?.scrollLineToTop(line);
+    previewRef?.jumpToLine(line);
     viewTop = line;
   }
 
@@ -401,7 +401,7 @@
       await tick();
       requestAnimationFrame(() => {
         editorRef?.revealLine(line, terms);
-        if (same) previewRef?.scrollToLine(line);
+        if (same) previewRef?.jumpToLine(line);
       });
     });
   }
@@ -414,7 +414,7 @@
       driver = "jump";
       clearTimeout(driverTimer);
       driverTimer = setTimeout(() => (driver = null), 250);
-      previewRef.scrollToLine(line);
+      previewRef.jumpToLine(line);
     } else syncFrom("editor");
   }
 

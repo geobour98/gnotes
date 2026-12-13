@@ -174,6 +174,18 @@
     view.focus();
   }
 
+  /**
+   * Puts 0-based `line` at the top, exactly. Unlike scrollToLine (fast, for
+   * scroll sync), this lets CodeMirror measure the lines it scrolls past,
+   * whose heights are only estimated until rendered, so long jumps land.
+   */
+  export function scrollLineToTop(line: number) {
+    if (!view) return;
+    const text = view.state.doc;
+    const l = text.line(Math.min(Math.max(Math.floor(line), 0), text.lines - 1) + 1);
+    view.dispatch({ effects: EditorView.scrollIntoView(l.from, { y: "start", yMargin: 0 }) });
+  }
+
   export function scrollToLine(line: number) {
     if (!view) return;
     const text = view.state.doc;

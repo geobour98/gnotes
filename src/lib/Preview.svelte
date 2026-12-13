@@ -106,17 +106,61 @@
 
   /** Jumps to the very top or bottom. */
   export function scrollToEdge(edge: "top" | "bottom") {
+    pin = null;
     if (scroller) scroller.scrollTop = edge === "top" ? 0 : scroller.scrollHeight;
   }
 
+  /** Scroll sync: follow the editor (any held jump is dropped). */
   export function scrollToLine(line: number) {
+    pin = null;
+    setLine(line);
+  }
+
+  function setLine(line: number) {
     if (scroller) scroller.scrollTop = interpolate(getAnchors(), line, "line");
+  }
+
+  // A jump (outline, search, find) can land and then be pushed away when
+  // content above or around the target changes height a moment later:
+  // lazy images near it load, diagrams render. So a jump is re-applied on
+  // each such change for a short while, until the user scrolls.
+  const PIN_MS = 2000;
+  let pin: { until: number; redo: () => void } | null = null;
+
+  function pinJump(redo: () => void) {
+    pin = { until: performance.now() + PIN_MS, redo };
+    redo();
+  }
+
+  function reapplyPin() {
+    if (!pin) return;
+    if (performance.now() > pin.until) pin = null;
+    else pin.redo();
+  }
+
+  /** Puts source `line` at the top, and keeps it there while content settles. */
+  export function jumpToLine(line: number) {
+    pinJump(() => setLine(line));
+  }
+
+  /** The user is scrolling: stop holding the last jump. */
+  function release() {
+    pin = null;
+  }
+
+  function onscroll() {
+    // Scrolls made by a held jump aren't the user's: don't report them to
+    // scroll sync, which would drag the editor along.
+    if (!pin) onscrollline?.(topLine());
   }
 
   // Layout changes (new content, images loading, resizing) invalidate anchors.
   $effect(() => {
     if (!article) return;
-    const ro = new ResizeObserver(() => (anchors = null));
+    const ro = new ResizeObserver(() => {
+      anchors = null;
+      reapplyPin();
+    });
     ro.observe(article);
     return () => ro.disconnect();
   });
@@ -180,6 +224,14 @@
 
   /** Scrolls to the `nth` match of the block for source `line` and marks it current. */
   export function revealFind(line: number, nth: number) {
+    let first = true;
+    pinJump(() => {
+      revealFindNow(line, nth, first);
+      first = false;
+    });
+  }
+
+  function revealFindNow(line: number, nth: number, first: boolean) {
     if (!article || !scroller) return;
     let block: HTMLElement | null = null;
     for (const el of article.querySelectorAll<HTMLElement>("[data-line]"))
@@ -189,12 +241,12 @@
     const H = (globalThis as unknown as { Highlight?: HighlightCtor }).Highlight;
     highlights?.delete("gnotes-find-current");
     if (!range) {
-      scrollToLine(line);
-      if (block) flash(block);
+      setLine(line);
+      if (block && first) flash(block);
       return;
     }
     if (highlights && H) highlights.set("gnotes-find-current", new H(range));
-    else if (block) flash(block);
+    else if (block && first) flash(block);
     const r = range.getBoundingClientRect();
     const box = scroller.getBoundingClientRect();
     scroller.scrollTop += r.top - box.top - scroller.clientHeight / 2;
@@ -374,8 +426,16 @@
   }
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions, a11y_mouse_events_have_key_events -->
-<div class="scroller" bind:this={scroller} onscroll={() => onscrollline?.(topLine())}>
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions, a11y_mouse_events_have_key_events, a11y_no_static_element_interactions -->
+<div
+  class="scroller"
+  bind:this={scroller}
+  {onscroll}
+  onwheel={release}
+  onmousedown={release}
+  ontouchstart={release}
+  onkeydown={release}
+>
   <article
     class="markdown"
     bind:this={article}
