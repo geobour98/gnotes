@@ -7,6 +7,8 @@
   --border: #e3dfd8;
   --hover: #ebe8e2;
   --selection: #dfe6f7;
+  --find-match: rgb(255 196 0 / 0.35);
+  --find-current: rgb(255 140 0 / 0.7);
   --accent: #4a6bd6;
   --danger: #c4413a;
   --heading: #1b1a18;
@@ -32,6 +34,8 @@
     --border: #2f3036;
     --hover: #2a2b31;
     --selection: #2e3a5c;
+    --find-match: rgb(255 196 0 / 0.25);
+    --find-current: rgb(255 140 0 / 0.55);
     --accent: #8aa4ff;
     --danger: #ff6b63;
     --heading: #f1f1f3;
@@ -472,5 +476,22 @@ button.link:hover {
   .print-root h2,
   .print-root h3 {
     break-after: avoid;
+  }
+}
+
+/* Find in note (preview): matches and the selected one. */
+::highlight(gnotes-find) {
+  background-color: var(--find-match);
+}
+::highlight(gnotes-find-current) {
+  background-color: var(--find-current);
+}
+.markdown .find-flash {
+  animation: find-flash 1.2s ease-out;
+  border-radius: 4px;
+}
+@keyframes find-flash {
+  from {
+    background-color: var(--find-current);
   }
 }

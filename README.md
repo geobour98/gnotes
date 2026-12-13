@@ -94,6 +94,7 @@ or the preview, or search for `#tag` / `tag:name`.
 | Keys                        | Action                                   |
 | --------------------------- | ---------------------------------------- |
 | Ctrl+N                      | New note                                 |
+| Ctrl+F                      | Find in the open note                    |
 | Ctrl+Shift+F                | Search (`#tag` for tags)                 |
 | Ctrl+Shift+O                | Outline (the note's headings)            |
 | Ctrl+E                      | Switch view: edit / split / preview      |

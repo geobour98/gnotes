@@ -23,6 +23,8 @@
   import Search from "$lib/Search.svelte";
   import Tags from "$lib/Tags.svelte";
   import Outline from "$lib/Outline.svelte";
+  import FindInNote from "$lib/FindInNote.svelte";
+  import type { Match } from "$lib/find";
   import Dropdown, { type MenuItem } from "$lib/Dropdown.svelte";
   import StartView from "$lib/StartView.svelte";
   import * as prefs from "$lib/prefs";
@@ -57,6 +59,11 @@
   let editorRef = $state<ReturnType<typeof Editor>>();
   let previewRef = $state<ReturnType<typeof Preview>>();
   let toast = $state("");
+  // Find in the open note (Ctrl+F).
+  let finding = $state(false);
+  let findQuery = $state("");
+  let findIndex = $state(-1);
+  let findRef = $state<ReturnType<typeof FindInNote>>();
   let searching = $state(false);
   let searchQuery = $state("");
   let tagList = $state<TagCount[]>([]);
@@ -104,6 +111,38 @@
     showOutline = !showOutline;
     prefs.save("gnotes.outline", showOutline);
   }
+
+  function openFind() {
+    if (!current) return;
+    const selected = editorRef?.selectedText().trim();
+    if (selected) [findQuery, findIndex] = [selected, -1];
+    finding = true;
+    requestAnimationFrame(() => findRef?.focus());
+  }
+
+  function closeFind() {
+    finding = false;
+    findIndex = -1;
+    editorRef?.focus();
+  }
+
+  /** Find panel: show match `index` in both panes. */
+  function jumpToMatch(index: number, match: Match, nth: number) {
+    findIndex = index;
+    driver = "jump";
+    clearTimeout(driverTimer);
+    driverTimer = setTimeout(() => (driver = null), 250);
+    editorRef?.revealFind(index);
+    previewRef?.revealFind(match.line, nth);
+    viewTop = match.line;
+  }
+
+  // Another note: the previous selection means nothing there.
+  let currentId = $derived(current?.id ?? null);
+  $effect(() => {
+    void currentId;
+    findIndex = -1;
+  });
 
   /** Outline click: put the heading at the top of both panes. */
   function jumpToLine(line: number) {
@@ -738,6 +777,9 @@
     clearTimeout(tagsTimer);
     searching = false;
     searchQuery = "";
+    finding = false;
+    findQuery = "";
+    findIndex = -1;
     saveState = "saved";
     refreshStatus();
   }
@@ -910,7 +952,8 @@
       else if (k === "o") (e.preventDefault(), toggleOutline());
       return;
     }
-    if (k === "n") (e.preventDefault(), newNote());
+    if (k === "f") (e.preventDefault(), openFind());
+    else if (k === "n") (e.preventDefault(), newNote());
     else if (k === "s") (e.preventDefault(), flush());
     else if (k === "l") (e.preventDefault(), lock());
     else if (k === "w") (e.preventDefault(), active >= 0 && attempt(() => closeTab(active)));
@@ -1063,6 +1106,13 @@
           {/if}
           <button
             class="sync"
+            class:on={finding}
+            aria-pressed={finding}
+            title="Find in this note (Ctrl+F)"
+            onclick={() => (finding ? closeFind() : openFind())}>⌕ Find</button
+          >
+          <button
+            class="sync"
             class:on={showOutline}
             aria-pressed={showOutline}
             title="Show the note's headings (Ctrl+Shift+O)"
@@ -1100,6 +1150,8 @@
                       syncFrom("editor", l);
                     }}
                     onpastefiles={attachPasted}
+                    findQuery={finding ? findQuery : ""}
+                    findIndex={finding ? findIndex : -1}
                   />
                 </section>
               {/if}
@@ -1117,10 +1169,21 @@
                   onattachment={saveAttachment}
                   ontag={showTag}
                   ontogglewrap={toggleCodeWrap}
+                  findQuery={finding ? findQuery : ""}
                 />
               </section>
             {/if}
           </div>
+          {#if finding}
+            <FindInNote
+              bind:this={findRef}
+              source={previewSource}
+              bind:query={findQuery}
+              bind:index={findIndex}
+              onjump={jumpToMatch}
+              onclose={closeFind}
+            />
+          {/if}
           {#if showOutline}
             <Outline source={previewSource} topLine={viewTop} onjump={jumpToLine} onclose={toggleOutline} />
           {/if}

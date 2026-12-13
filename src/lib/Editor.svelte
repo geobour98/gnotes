@@ -6,14 +6,15 @@
 
 <script lang="ts">
   import { onMount, onDestroy } from "svelte";
-  import { EditorView, keymap, placeholder } from "@codemirror/view";
-  import { EditorState, StateEffect } from "@codemirror/state";
+  import { Decoration, EditorView, keymap, placeholder } from "@codemirror/view";
+  import { EditorState, Prec, StateEffect, StateField } from "@codemirror/state";
   import { basicSetup } from "codemirror";
   import { indentWithTab } from "@codemirror/commands";
   import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
   import { languages } from "@codemirror/language-data";
   import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
   import { tags as t } from "@lezer/highlight";
+  import { findMatches } from "./find";
 
   let {
     doc,
@@ -22,8 +23,13 @@
     onscrollline,
     onpastefiles,
     onsnapshot,
+    findQuery = "",
+    findIndex = -1,
   }: {
     doc: string;
+    /** Find-in-note text to highlight ("" = none) and the selected match. */
+    findQuery?: string;
+    findIndex?: number;
     /** Resume from a snapshot (used instead of `doc`). */
     initial?: EditorSnapshot;
     /** Receives the editor's state when it is destroyed (tab switch, view change). */
@@ -68,8 +74,59 @@
       backgroundColor: "var(--selection) !important",
     },
     ".cm-cursor": { borderLeftColor: "var(--accent)" },
+    ".cm-find-match": { backgroundColor: "var(--find-match)", borderRadius: "2px" },
+    ".cm-find-current": { backgroundColor: "var(--find-current)", borderRadius: "2px" },
     "&.cm-focused": { outline: "none" },
   });
+
+  // ---------------------------------------------------------- find in note
+
+  type Find = { query: string; index: number };
+  const setFind = StateEffect.define<Find>();
+  const findField = StateField.define<Find>({
+    create: () => ({ query: "", index: -1 }),
+    update: (value, tr) => tr.effects.find((e) => e.is(setFind))?.value ?? value,
+  });
+  const findMarks = EditorView.decorations.compute([findField, "doc"], (state) => {
+    const { query, index } = state.field(findField);
+    const marks = findMatches(state.doc.toString(), query).map((m, i) => {
+      const at = state.doc.line(m.line + 1).from;
+      const cls = i === index ? "cm-find-current" : "cm-find-match";
+      return Decoration.mark({ class: cls }).range(at + m.from, at + m.to);
+    });
+    return Decoration.set(marks);
+  });
+
+  function applyFind() {
+    const next = { query: findQuery, index: findIndex }; // read first: these are the effect's dependencies
+    if (!view) return;
+    const cur = view.state.field(findField);
+    if (cur.query !== next.query || cur.index !== next.index) view.dispatch({ effects: setFind.of(next) });
+  }
+
+  /** Selects match `index` and centers it, leaving focus where it is. */
+  export function revealFind(index: number) {
+    if (!view) return;
+    const m = findMatches(view.state.doc.toString(), findQuery)[index];
+    if (!m) return;
+    const at = view.state.doc.line(m.line + 1).from;
+    view.dispatch({
+      selection: { anchor: at + m.from, head: at + m.to },
+      effects: EditorView.scrollIntoView(at + m.from, { y: "center" }),
+    });
+  }
+
+  /** The selected text if it is on a single line (to prefill find), else "". */
+  export function selectedText(): string {
+    if (!view) return "";
+    const { from, to } = view.state.selection.main;
+    const text = view.state.sliceDoc(from, to);
+    return text.includes("\n") ? "" : text;
+  }
+
+  export function focus() {
+    view?.focus();
+  }
 
   /** Position of document top inside the scroll content (i.e. padding). */
   function docOffset(v: EditorView): number {
@@ -147,8 +204,13 @@
   // Built fresh for every editor instance: the callbacks belong to it.
   function extensions() {
     return [
+      // Ctrl+F opens the app's find panel (handled on the window), not
+      // CodeMirror's own search panel.
+      Prec.highest(keymap.of([{ key: "Mod-f", run: () => true }])),
       basicSetup,
       keymap.of([indentWithTab]),
+      findField,
+      findMarks,
       markdown({ base: markdownLanguage, codeLanguages: languages }),
       syntaxHighlighting(highlight),
       EditorView.lineWrapping,
@@ -181,8 +243,11 @@
       requestAnimationFrame(() => view && (view.scrollDOM.scrollTop = top));
     }
     view.scrollDOM.addEventListener("scroll", () => onscrollline?.(topLine()), { passive: true });
+    applyFind();
     view.focus();
   });
+
+  $effect(applyFind);
 
   onDestroy(() => {
     if (view) onsnapshot?.({ state: view.state, scrollTop: view.scrollDOM.scrollTop });

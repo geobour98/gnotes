@@ -4,6 +4,7 @@
   import { renderMermaid } from "./mermaid";
   import { describeLink, isOpenable, type LinkInfo } from "./links";
   import { api, formatSize, type AttachmentMeta } from "./api";
+  import { escapeRegExp } from "./find";
 
   let {
     source,
@@ -12,8 +13,11 @@
     onattachment,
     ontogglewrap,
     ontag,
+    findQuery = "",
   }: {
     source: string;
+    /** Find-in-note text to highlight ("" = none). */
+    findQuery?: string;
     /** Fired on scroll with the 0-based (fractional) source line at the top. */
     onscrollline?: (line: number) => void;
     /** Fired after new content is laid out (e.g. to re-sync scrolling). */
@@ -123,10 +127,85 @@
       onrendered?.();
       if (article) {
         addCodeTools(article);
+        highlightFind();
         renderMermaid(article).catch(console.error);
       }
     });
   });
+
+  // ---------------------------------------------------------- find in note
+  // Matches are highlighted with the CSS Custom Highlight API (no DOM
+  // changes), when the webview has it; otherwise the jump flashes the block.
+
+  const highlights: Map<string, unknown> | null =
+    typeof CSS !== "undefined" && "highlights" in CSS
+      ? (CSS as unknown as { highlights: Map<string, unknown> }).highlights
+      : null;
+  type HighlightCtor = new (...ranges: Range[]) => unknown;
+  let findRanges: Range[] = [];
+
+  function highlightFind() {
+    findRanges = [];
+    highlights?.delete("gnotes-find");
+    highlights?.delete("gnotes-find-current");
+    if (!findQuery || !article) return;
+    const re = new RegExp(escapeRegExp(findQuery), "gi");
+    const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) =>
+        n.parentElement?.closest(".code-tools, style, script")
+          ? NodeFilter.FILTER_REJECT
+          : NodeFilter.FILTER_ACCEPT,
+    });
+    for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+      re.lastIndex = 0;
+      for (let m = re.exec(n.data); m; m = re.exec(n.data)) {
+        const range = document.createRange();
+        range.setStart(n, m.index);
+        range.setEnd(n, m.index + m[0].length);
+        findRanges.push(range);
+      }
+    }
+    const H = (globalThis as unknown as { Highlight?: HighlightCtor }).Highlight;
+    if (highlights && H && findRanges.length) highlights.set("gnotes-find", new H(...findRanges));
+  }
+
+  $effect(() => {
+    void findQuery;
+    highlightFind();
+  });
+  $effect(() => () => {
+    highlights?.delete("gnotes-find");
+    highlights?.delete("gnotes-find-current");
+  });
+
+  /** Scrolls to the `nth` match of the block for source `line` and marks it current. */
+  export function revealFind(line: number, nth: number) {
+    if (!article || !scroller) return;
+    let block: HTMLElement | null = null;
+    for (const el of article.querySelectorAll<HTMLElement>("[data-line]"))
+      if (Number(el.dataset.line) <= line) block = el;
+    const inBlock = block ? findRanges.filter((r) => block.contains(r.startContainer)) : [];
+    const range = inBlock[Math.min(nth, inBlock.length - 1)];
+    const H = (globalThis as unknown as { Highlight?: HighlightCtor }).Highlight;
+    highlights?.delete("gnotes-find-current");
+    if (!range) {
+      scrollToLine(line);
+      if (block) flash(block);
+      return;
+    }
+    if (highlights && H) highlights.set("gnotes-find-current", new H(range));
+    else if (block) flash(block);
+    const r = range.getBoundingClientRect();
+    const box = scroller.getBoundingClientRect();
+    scroller.scrollTop += r.top - box.top - scroller.clientHeight / 2;
+  }
+
+  function flash(el: HTMLElement) {
+    el.classList.remove("find-flash");
+    void el.offsetWidth; // restart the animation
+    el.classList.add("find-flash");
+    setTimeout(() => el.classList.remove("find-flash"), 1200);
+  }
 
   type Hover = {
     info: LinkInfo;
